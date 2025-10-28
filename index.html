@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2048 | Erd Animates</title>
+<style>
+  body {
+    background: #faf8ef;
+    color: #776e65;
+    font-family: 'Clear Sans', 'Helvetica Neue', Arial, sans-serif;
+    text-align: center;
+    margin: 0;
+    padding: 0;
+  }
+
+  h1 {
+    font-size: 80px;
+    margin: 20px 0 10px;
+    color: #776e65;
+  }
+
+  .score-container {
+    background: #bbada0;
+    color: #fff;
+    padding: 10px 25px;
+    border-radius: 10px;
+    font-weight: bold;
+    font-size: 22px;
+    display: inline-block;
+    margin-bottom: 20px;
+  }
+
+  .grid {
+    width: 460px;
+    height: 460px;
+    background: #bbada0;
+    border-radius: 10px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-gap: 15px;
+    margin: 0 auto;
+    padding: 15px;
+  }
+
+  .tile {
+    width: 100%;
+    height: 100%;
+    background: #cdc1b4;
+    border-radius: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 36px;
+    font-weight: bold;
+    transition: all 0.15s ease;
+  }
+
+  .tile[data-value="2"]    { background: #eee4da; color: #776e65; }
+  .tile[data-value="4"]    { background: #ede0c8; color: #776e65; }
+  .tile[data-value="8"]    { background: #f2b179; color: #f9f6f2; }
+  .tile[data-value="16"]   { background: #f59563; color: #f9f6f2; }
+  .tile[data-value="32"]   { background: #f67c5f; color: #f9f6f2; }
+  .tile[data-value="64"]   { background: #f65e3b; color: #f9f6f2; }
+  .tile[data-value="128"]  { background: #edcf72; color: #f9f6f2; }
+  .tile[data-value="256"]  { background: #edcc61; color: #f9f6f2; }
+  .tile[data-value="512"]  { background: #edc850; color: #f9f6f2; }
+  .tile[data-value="1024"] { background: #edc53f; color: #f9f6f2; }
+  .tile[data-value="2048"] { background: #edc22e; color: #f9f6f2; }
+
+  footer {
+    margin-top: 20px;
+    font-size: 14px;
+    color: #888;
+  }
+</style>
+</head>
+<body>
+  <h1>2048</h1>
+  <div class="score-container">Score: <span id="score">0</span></div>
+  <div class="grid" id="grid"></div>
+  <footer>Created by Erd Animates ✨</footer>
+
+<script>
+const grid = document.getElementById('grid');
+const scoreDisplay = document.getElementById('score');
+let score = 0;
+let tiles = [];
+
+function createBoard() {
+  for (let i = 0; i < 16; i++) {
+    const tile = document.createElement('div');
+    tile.classList.add('tile');
+    grid.appendChild(tile);
+    tiles.push(tile);
+  }
+  generate();
+  generate();
+}
+
+function generate() {
+  let emptyTiles = tiles.filter(t => !t.dataset.value);
+  if (emptyTiles.length === 0) return;
+  const randomTile = emptyTiles[Math.floor(Math.random() * emptyTiles.length)];
+  randomTile.dataset.value = Math.random() > 0.1 ? 2 : 4;
+  randomTile.textContent = randomTile.dataset.value;
+}
+
+function move(direction) {
+  let moved = false;
+  let order = [...Array(16).keys()];
+  if (direction === 'ArrowRight') order.reverse();
+  if (direction === 'ArrowDown') order = order.sort((a, b) => b % 4 - a % 4 || b - a);
+  if (direction === 'ArrowUp') order = order.sort((a, b) => a % 4 - b % 4 || a - b);
+
+  for (let i of order) {
+    const tile = tiles[i];
+    if (!tile.dataset.value) continue;
+    let x = i % 4;
+    let y = Math.floor(i / 4);
+    let nx = x, ny = y;
+    while (true) {
+      let next = getNext(nx, ny, direction);
+      if (next === null) break;
+      const nextTile = tiles[next];
+      if (!nextTile.dataset.value) {
+        nextTile.dataset.value = tile.dataset.value;
+        nextTile.textContent = tile.textContent;
+        delete tile.dataset.value;
+        tile.textContent = '';
+        nx = next % 4;
+        ny = Math.floor(next / 4);
+        moved = true;
+      } else if (nextTile.dataset.value === tile.dataset.value) {
+        nextTile.dataset.value *= 2;
+        nextTile.textContent = nextTile.dataset.value;
+        score += parseInt(nextTile.dataset.value);
+        scoreDisplay.textContent = score;
+        delete tile.dataset.value;
+        tile.textContent = '';
+        moved = true;
+        break;
+      } else break;
+    }
+  }
+  if (moved) generate();
+}
+
+function getNext(x, y, dir) {
+  if (dir === 'ArrowLeft'  && x > 0) return y * 4 + (x - 1);
+  if (dir === 'ArrowRight' && x < 3) return y * 4 + (x + 1);
+  if (dir === 'ArrowUp'    && y > 0) return (y - 1) * 4 + x;
+  if (dir === 'ArrowDown'  && y < 3) return (y + 1) * 4 + x;
+  return null;
+}
+
+document.addEventListener('keydown', e => {
+  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
+    e.preventDefault();
+    move(e.key);
+  }
+});
+
+createBoard();
+</script>
+</body>
+</html>
